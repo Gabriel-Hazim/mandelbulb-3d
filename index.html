@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Fractal Explorer</title>
+  <style>
+    body { margin:0; background:#000; font-family:sans-serif; overflow:hidden; }
+    canvas { display:block; }
+    #ui {
+      position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.7); 
+      padding: 10px; border-radius: 8px; color: white; z-index: 100;
+    }
+    button, input { margin: 5px; padding: 8px; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  
+  <div id="ui">
+    <h2>Fractal Explorer</h2>
+    <button onclick="resetView()">Resetear Vista</button>
+    <button onclick="randomColors()">Colores Aleatorios</button><br>
+    
+    <label>Fractal: 
+      <select id="fractalType" onchange="changeFractal()">
+        <option value="mandelbrot">Mandelbrot</option>
+        <option value="julia">Julia</option>
+      </select>
+    </label><br>
+    
+    <label>Iteraciones: <input type="range" id="maxIter" min="50" max="1000" value="300" oninput="updateIter(this.value)"></label>
+    <span id="iterValue">300</span>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.4.1/lib/p5.min.js"></script>
+  <script>
+    let maxIter = 300;
+    let zoom = 1;
+    let offsetX = 0;
+    let offsetY = 0;
+    let fractalType = 'mandelbrot';
+    let cx = -0.7, cy = 0.27; // para Julia
+
+    function setup() {
+      createCanvas(windowWidth, windowHeight);
+      pixelDensity(1);
+      colorMode(HSB);
+    }
+
+    function draw() {
+      loadPixels();
+      const w = width;
+      const h = height;
+      
+      for (let x = 0; x < w; x++) {
+        for (let y = 0; y < h; y++) {
+          let a = map(x, 0, w, -2.5/zoom + offsetX, 2.5/zoom + offsetX);
+          let b = map(y, 0, h, -2.5/zoom + offsetY, 2.5/zoom + offsetY);
+          
+          let ca = fractalType === 'julia' ? cx : a;
+          let cb = fractalType === 'julia' ? cy : b;
+          
+          let n = 0;
+          while (n < maxIter) {
+            let aa = a*a - b*b;
+            let bb = 2*a*b;
+            a = aa + ca;
+            b = bb + cb;
+            
+            if (a*a + b*b > 4) break;
+            n++;
+          }
+          
+          let bright = n === maxIter ? 0 : map(n, 0, maxIter, 0, 255);
+          let hue = map(n, 0, maxIter, 0, 360);
+          
+          let index = (x + y * w) * 4;
+          pixels[index]     = hue;           // H
+          pixels[index + 1] = 255;           // S
+          pixels[index + 2] = bright;        // B
+          pixels[index + 3] = 255;           // A
+        }
+      }
+      updatePixels();
+    }
+
+    function mouseDragged() {
+      offsetX -= (mouseX - pmouseX) * 0.005 / zoom;
+      offsetY -= (mouseY - pmouseY) * 0.005 / zoom;
+    }
+
+    function mouseWheel(e) {
+      const factor = e.delta > 0 ? 0.9 : 1.1;
+      zoom *= factor;
+      return false;
+    }
+
+    function touchMoved() {
+      if (touches.length === 1) {
+        offsetX -= (touches[0].x - pmouseX) * 0.005 / zoom;
+        offsetY -= (touches[0].y - pmouseY) * 0.005 / zoom;
+      }
+      return false;
+    }
+
+    function windowResized() {
+      resizeCanvas(windowWidth, windowHeight);
+    }
+
+    function updateIter(val) {
+      maxIter = parseInt(val);
+      document.getElementById('iterValue').textContent = maxIter;
+    }
+
+    function resetView() {
+      zoom = 1;
+      offsetX = 0;
+      offsetY = 0;
+    }
+
+    function randomColors() {
+      redraw();
+    }
+
+    function changeFractal() {
+      fractalType = document.getElementById('fractalType').value;
+      if (fractalType === 'julia') {
+        cx = -0.8 + Math.random() * 0.3;
+        cy = 0.1 + Math.random() * 0.3;
+      }
+      resetView();
+    }
+  </script>
+</body>
+</html>
